@@ -1,0 +1,159 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: rooms
+    description: Game room operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /rooms:
+    post:
+      operationId: createRoom
+      tags: [rooms]
+      summary: Create a new game room
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRoomInput"
+      responses:
+        "201":
+          description: Room created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomJoinResult"
+        "400":
+          description: Invalid input
+  /rooms/{roomId}/join:
+    post:
+      operationId: joinRoom
+      tags: [rooms]
+      summary: Join an existing game room
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JoinRoomInput"
+      responses:
+        "200":
+          description: Joined room successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomJoinResult"
+        "400":
+          description: Invalid input or room unavailable
+        "404":
+          description: Room not found
+  /rooms/{roomId}:
+    get:
+      operationId: getRoom
+      tags: [rooms]
+      summary: Get room info
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Room info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomInfo"
+        "404":
+          description: Room not found
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    CreateRoomInput:
+      type: object
+      required: [playerName]
+      properties:
+        playerName:
+          type: string
+          minLength: 1
+          maxLength: 20
+    JoinRoomInput:
+      type: object
+      required: [playerName]
+      properties:
+        playerName:
+          type: string
+          minLength: 1
+          maxLength: 20
+    RoomJoinResult:
+      type: object
+      required: [roomId, playerId, playerName]
+      properties:
+        roomId:
+          type: string
+        playerId:
+          type: string
+        playerName:
+          type: string
+    RoomInfo:
+      type: object
+      required: [roomId, hostId, gamePhase, playerCount, players, round]
+      properties:
+        roomId:
+          type: string
+        hostId:
+          type: string
+        gamePhase:
+          type: string
+        playerCount:
+          type: integer
+        players:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoomPlayer"
+        round:
+          type: integer
+    RoomPlayer:
+      type: object
+      required: [id, name, totalScore]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        totalScore:
+          type: integer
